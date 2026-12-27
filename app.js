@@ -135,7 +135,12 @@ function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-let lastName = "";
+function sharesRoot(a, b) {
+  const A = a.toLowerCase();
+  const B = b.toLowerCase();
+  if (A.startsWith(B) || B.startsWith(A)) return true;
+  return A.slice(0, 3) === B.slice(0, 3);
+}
 
 function replay(el, cls) {
   el.classList.remove(cls);
@@ -143,38 +148,110 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-function soundsClunky(a, b) {
-  const sameStart = a[0].toLowerCase() === b[0].toLowerCase();
-  const bothShort = a.length <= 5 && b.length <= 5;
-  return sameStart && bothShort;
+let lastBase = "";
+let lastName = "";
+let currentName = "";
+let favorites = [];
+
+const FAV_KEY = "penguin-generator-favorites";
+function loadFavorites() {
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  } catch {}
+}
+
+function display(name, animate = true) {
+  currentName = name;
+  const nameEl = document.getElementById("name");
+  nameEl.textContent = name;
+  if (animate) {
+    replay(nameEl, "pop");
+    replay(document.getElementById("penguin"), "wiggle");
+  }
+  updateFavButton();
+}
+
+function updateFavButton() {
+  const btn = document.getElementById("fav");
+  const isFav = favorites.includes(currentName);
+  btn.classList.toggle("active", isFav);
+  btn.setAttribute("aria-pressed", String(isFav));
+}
+
+function renderFavorites() {
+  const wrap = document.getElementById("favs-wrap");
+  const chips = document.getElementById("favs");
+  chips.innerHTML = "";
+  wrap.hidden = favorites.length === 0;
+  for (const name of favorites) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip fav";
+    b.textContent = name;
+    b.addEventListener("click", () => {
+      display(name);
+      lastName = name;
+    });
+    chips.appendChild(b);
+  }
 }
 
 function generate() {
-  let name = "";
+  let base = "";
   let guard = 0;
-
   do {
-    const adjectives = pick(ADJECTIVES);
-    const nouns = pick(NOUNS);
-
-    if (soundsClunky(adjectives, nouns)) {
-      guard++;
-      continue;
-    }
-
-    name = adjectives + " " + nouns;
+    const adj = pick(ADJECTIVES);
+    const noun = pick(NOUNS);
     guard++;
-  } while (name === lastName && guard < 10);
+    if (sharesRoot(adj, noun)) continue;
+    base = adj + " " + noun;
+  } while (base === lastBase && guard < 15);
 
-  if (Math.random() < 0.5) {
-    name += ", " + pick(TITLES);
-  }
+  let name = base;
+  if (Math.random() < 0.5) name += ", " + pick(TITLES);
+  if (name === lastName) name = base;
 
+  lastBase = base;
   lastName = name;
-  const nameEl = document.getElementById("name");
-  nameEl.textContent = name;
-  replay(nameEl, "pop");
-  replay(document.getElementById("penguin"), "wiggle");
+  display(name);
+}
+
+function toggleFavorite() {
+  if (!currentName) return;
+  const i = favorites.indexOf(currentName);
+  if (i === -1) favorites.push(currentName);
+  else favorites.splice(i, 1);
+  saveFavorites();
+  updateFavButton();
+  renderFavorites();
+}
+
+function readNameFromURL() {
+  const name = new URLSearchParams(location.search).get("name");
+  if (!name) return null;
+  const trimmed = name.trim();
+  return trimmed ? trimmed.slice(0, 120) : null;
 }
 
 document.getElementById("go").addEventListener("click", generate);
+document.getElementById("fav").addEventListener("click", toggleFavorite);
+
+favorites = loadFavorites();
+renderFavorites();
+
+const fromURL = readNameFromURL();
+if (fromURL) {
+  display(fromURL, false);
+  lastName = fromURL;
+} else generate();
