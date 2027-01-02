@@ -26,11 +26,31 @@ body {
 
 main {
   width: 100%;
-  max-width: 28rem;
+  max-width: 74rem;
+  display: grid;
+  grid-template-columns: 1fr minmax(16rem, 28rem) 1fr;
+  align-items: start;
+  gap: 1.25rem 2rem;
+}
+
+.center {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1.25rem;
+}
+
+#hall-wrap {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#favs-wrap {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .penguin {
@@ -153,8 +173,12 @@ button.icon.active svg {
   stroke: var(--pink);
 }
 
-.strip {
-  width: 100%;
+.side {
+  min-width: 0;
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  padding: 0.25rem;
 }
 
 .chips {
@@ -162,6 +186,15 @@ button.icon.active svg {
   flex-wrap: wrap;
   gap: 0.35rem;
   justify-content: center;
+}
+
+.chips.stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.chips.stack .chip {
+  text-align: left;
 }
 
 .chip {
@@ -188,4 +221,13 @@ button.icon.active svg {
 .chip.fav::after {
   content: " ♥";
   color: var(--pink);
+}
+
+.side-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
 }

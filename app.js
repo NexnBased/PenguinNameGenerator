@@ -152,6 +152,7 @@ let lastBase = "";
 let lastName = "";
 let currentName = "";
 let favorites = [];
+let hall = [];
 
 const FAV_KEY = "penguin-generator-favorites";
 function loadFavorites() {
@@ -168,6 +169,24 @@ function loadFavorites() {
 function saveFavorites() {
   try {
     localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  } catch {}
+}
+
+const HALL_KEY = "penguin-generator-hall";
+function loadHall() {
+  try {
+    const raw = localStorage.getItem(HALL_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHall() {
+  try {
+    localStorage.setItem(HALL_KEY, JSON.stringify(hall));
   } catch {}
 }
 
@@ -207,6 +226,34 @@ function renderFavorites() {
   }
 }
 
+function renderHall() {
+  const wrap = document.getElementById("hall-wrap");
+  const chips = document.getElementById("hall");
+  chips.innerHTML = "";
+  wrap.hidden = hall.length === 0;
+  const sorted = [...hall].sort((a, b) => b.times - a.times);
+  for (const entry of sorted) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent =
+      entry.times > 1 ? entry.name + " ×" + entry.times : entry.name;
+    b.addEventListener("click", () => {
+      display(entry.name);
+      lastName = entry.name;
+    });
+    chips.appendChild(b);
+  }
+}
+
+function recordHall(name) {
+  const entry = hall.find((item) => item.name === name);
+  if (entry) entry.times++;
+  else hall.push({ name, times: 1 });
+  saveHall();
+  renderHall();
+}
+
 function generate() {
   let base = "";
   let guard = 0;
@@ -225,6 +272,7 @@ function generate() {
   lastBase = base;
   lastName = name;
   display(name);
+  recordHall(name);
 }
 
 function toggleFavorite() {
@@ -248,7 +296,13 @@ document.getElementById("go").addEventListener("click", generate);
 document.getElementById("fav").addEventListener("click", toggleFavorite);
 
 favorites = loadFavorites();
+hall = loadHall();
+for (const name of favorites) {
+  if (!hall.some((entry) => entry.name === name)) hall.push({ name, times: 1 });
+}
+saveHall();
 renderFavorites();
+renderHall();
 
 const fromURL = readNameFromURL();
 if (fromURL) {
